@@ -1,25 +1,22 @@
-import { World } from './World/World';
+import { Game } from './core/Game';
+import { AudioSystem } from './systems/AudioSystem';
 
-document.querySelector('#h1')?.append('Three.js Template');
+async function main(): Promise<void> {
+  const container = document.getElementById('scene-container')!;
+  const game = new Game(container);
 
-async function main() {
-  const container = document.querySelector(
-    '#scene-container'
-  ) as HTMLCanvasElement;
+  await game.init();
 
-  const world = new World(container);
-  await world.init();
-  world.start();
+  // ── UI wiring ────────────────────────────────────────────────────────────
+  document.getElementById('btn-start')?.addEventListener('click', () => game.startGame());
+  document.getElementById('btn-restart')?.addEventListener('click', () => game.startGame());
 
-  // addEventListener('click', () => {
-  //   if (world.isRunning() === false) {
-  //     world.start();
-  //   } else {
-  //     world.stop();
-  //   }
-  // });
+  document.getElementById('btn-sound')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    const enabled = AudioSystem.toggle();
+    btn.setAttribute('data-muted', String(!enabled));
+    if (enabled) AudioSystem.click();
+  });
 }
 
-main().catch((err) => {
-  console.log(err);
-});
+main().catch(console.error);

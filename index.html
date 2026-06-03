@@ -1,26 +1,211 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Three.js Template</title>
-
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parrot Flight — Jungle Runner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta charset="UTF-8" />
 
-    <link
-      rel="icon"
-      href="https://discoverthreejs.com/favicon.ico"
-      type="image/x-icon"
-    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
 
     <link href="./src/styles/index.css" rel="stylesheet" type="text/css" />
-
-    <script type="module" src="./dist/bundle.js"></script>
+    <script type="module" src="./src/main.ts"></script>
   </head>
 
   <body>
-    <h1 id="h1"></h1>
-    <div id="scene-container">
-      <!-- Our <canvas> will be inserted here -->
+    <!-- 3D scene -->
+    <div id="scene-container"></div>
+
+    <!-- Loading -->
+    <div id="loading-screen" class="overlay">
+      <div class="card-shell">
+        <div class="glass-card">
+          <h1 class="title-text">PARROT FLIGHT</h1>
+          <p class="subtitle">Jungle Runner</p>
+          <div class="loader-wrap">
+            <div class="loader-ring"></div>
+            <span class="loader-emoji">🦜</span>
+          </div>
+          <div class="bar-wrap">
+            <div id="loading-bar" class="bar" style="width:0%"></div>
+          </div>
+          <p id="loading-status" class="status-text">Loading jungle...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start screen -->
+    <div id="start-screen" class="overlay hidden">
+      <div class="card-shell">
+        <div class="glass-card">
+          <h1 class="title-text">PARROT FLIGHT</h1>
+          <p class="subtitle">Spread your wings &amp; collect the fruit!</p>
+
+          <div class="how-to-card">
+            <h3 class="how-title">HOW TO PLAY</h3>
+            <div class="controls-row">
+              <div class="ctrl-col">
+                <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
+                &nbsp;/&nbsp;
+                <span class="key">↑</span><span class="key">←</span><span class="key">↓</span><span class="key">→</span>
+                <p class="ctrl-label">Fly in any direction</p>
+              </div>
+              <span class="or-divider">OR</span>
+              <div class="ctrl-col">
+                <span class="joystick-icon">🕹️</span>
+                <p class="ctrl-label">Virtual joystick</p>
+              </div>
+            </div>
+
+            <div class="items-grid">
+              <div class="item-entry"><span class="dot dot-apple"></span> Apple <strong>+10</strong></div>
+              <div class="item-entry"><span class="dot dot-mango"></span> Mango <strong>+20</strong></div>
+              <div class="item-entry"><span class="dot dot-nut"></span> Nut <strong>+15</strong></div>
+              <div class="item-entry"><span class="dot dot-ice"></span> Ice Nut <strong>+30</strong></div>
+              <div class="item-entry"><span class="dot dot-tree"></span> Tree <strong class="dmg">−15</strong></div>
+            </div>
+          </div>
+
+          <p class="high-label">BEST: <strong id="start-high-score">0</strong></p>
+          <button id="btn-start" class="btn-primary">START FLIGHT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD (in-game) -->
+    <div id="hud" class="hidden">
+
+      <!-- Sound toggle — pinned top-right, outside flow -->
+      <button id="btn-sound" class="sound-btn-fixed" data-muted="false" aria-label="Toggle sound">
+        <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+
+      <!-- Top row: score left + centred widget -->
+      <div class="hud-top">
+
+        <!-- Score (top-left) -->
+        <div class="hud-tile score-tile">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+
+        <!-- ── Centre widget: progress bar + item counts ── -->
+        <div class="hud-centre-widget">
+
+          <!-- Flight progress column -->
+          <div class="hud-col hud-col-progress">
+            <span class="hud-label">FLIGHT PROGRESS</span>
+            <div class="mini-bar-wrap">
+              <div id="flight-progress" class="mini-bar" style="width:0%"></div>
+            </div>
+            <span id="hud-distance" class="hud-mini-val">0%</span>
+          </div>
+
+          <div class="hud-divider"></div>
+
+          <!-- Item counts — green ring highlight on every icon -->
+          <div class="hud-col hud-col-items">
+
+            <!-- Apple -->
+            <span class="item-count">
+              <svg class="item-icon" viewBox="0 0 24 24">
+                <!-- green glow ring -->
+                <circle cx="12" cy="13" r="10.5" fill="#22ff55" opacity=".12"/>
+                <circle cx="12" cy="13" r="10.5" stroke="#22cc44" stroke-width="1.5" fill="none" opacity=".7"/>
+                <!-- fruit -->
+                <path d="M12 21c-3.5 0-6.5-2-6.5-7C5.5 9.5 9 7 12 7s6.5 2.5 6.5 7c0 5-3 7-6.5 7z" fill="#c44e4e" opacity=".95"/>
+                <path d="M12 7V4.8" stroke="#c44e4e" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M12 4.8c1.5-1.2 3.5-1.2 4.5.5-1 1.5-3 1.5-4.5-.5z" fill="#4a8a4a"/>
+                <path d="M8.8 12.5c0-1.8 1.4-3.2 3.2-3.2" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".35"/>
+              </svg>
+              <span id="hud-apples">0</span>
+            </span>
+
+            <!-- Mango -->
+            <span class="item-count">
+              <svg class="item-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="13" r="10.5" fill="#22ff55" opacity=".12"/>
+                <circle cx="12" cy="13" r="10.5" stroke="#22cc44" stroke-width="1.5" fill="none" opacity=".7"/>
+                <path d="M12 4c-4 .5-7 3.5-7 8.5S8 21 12 21s7-3.5 7-8.5c0-4-2.5-8-7-8.5z" fill="#d4922b" opacity=".95"/>
+                <path d="M12 4V2" stroke="#d4922b" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M12 2.2c-1.2-.6-2.2-.5-2.8.5.6.8 1.8.9 2.8-.5z" fill="#4a8a4a"/>
+                <path d="M8.5 11.5c0-2.2 1.6-4.5 3.5-4.5" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".3"/>
+              </svg>
+              <span id="hud-mangoes">0</span>
+            </span>
+
+            <!-- Nut -->
+            <span class="item-count">
+              <svg class="item-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="13" r="10.5" fill="#22ff55" opacity=".12"/>
+                <circle cx="12" cy="13" r="10.5" stroke="#22cc44" stroke-width="1.5" fill="none" opacity=".7"/>
+                <ellipse cx="12" cy="14" rx="5" ry="6" fill="#9e6b3a" opacity=".95"/>
+                <path d="M7 11c0-3 2.2-5.5 5-5.5S17 8 17 11" stroke="#9e6b3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <line x1="12" y1="5.5" x2="12" y2="3.5" stroke="#9e6b3a" stroke-width="1.8" stroke-linecap="round"/>
+                <ellipse cx="10.5" cy="12" rx="1.4" ry="2.2" fill="#fff" opacity=".22"/>
+              </svg>
+              <span id="hud-nuts">0</span>
+            </span>
+
+            <!-- Ice Age Nut -->
+            <span class="item-count">
+              <svg class="item-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="13" r="10.5" fill="#22ff55" opacity=".12"/>
+                <circle cx="12" cy="13" r="10.5" stroke="#22cc44" stroke-width="1.5" fill="none" opacity=".7"/>
+                <ellipse cx="12" cy="14" rx="5.5" ry="6.5" fill="#5aabce" opacity=".95"/>
+                <path d="M6.5 10.5c0-3.2 2.5-6 5.5-6s5.5 2.8 5.5 6" stroke="#5aabce" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <line x1="12" y1="4.5" x2="12" y2="2.5" stroke="#5aabce" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="9" y1="13" x2="15" y2="15" stroke="#fff" stroke-width="0.9" opacity=".45"/>
+                <line x1="9" y1="15" x2="15" y2="13" stroke="#fff" stroke-width="0.9" opacity=".45"/>
+                <ellipse cx="10.5" cy="12" rx="1.4" ry="2.2" fill="#fff" opacity=".22"/>
+              </svg>
+              <span id="hud-ice-nuts">0</span>
+            </span>
+
+          </div>
+        </div>
+      </div>
+
+      <div id="desktop-hint" class="desktop-hint">WASD / Arrow keys to fly</div>
+
+      <!-- Virtual joystick -->
+      <div id="joystick-zone">
+        <div id="joystick-base">
+          <div id="joystick-knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="card-shell">
+        <div class="glass-card">
+          <h1 id="go-title" class="title-text">FLIGHT COMPLETE!</h1>
+          <p id="go-subtitle" class="subtitle">You reached the destination!</p>
+
+          <div class="results-list">
+            <div class="result-row"><span>Final Score</span><span id="go-score" class="result-hi">0</span></div>
+            <div class="result-row"><span>Apples</span><span id="go-apples">0</span></div>
+            <div class="result-row"><span>Mangoes</span><span id="go-mangoes">0</span></div>
+            <div class="result-row"><span>Nuts</span><span id="go-nuts">0</span></div>
+            <div class="result-row"><span>Ice Nuts</span><span id="go-ice-nuts">0</span></div>
+            <div class="result-row"><span>Trees Hit</span><span id="go-crashes" class="result-dmg">0</span></div>
+            <div class="result-row"><span>Best Score</span><span id="go-high-score">0</span></div>
+          </div>
+
+          <button id="btn-restart" class="btn-primary">FLY AGAIN</button>
+        </div>
+      </div>
     </div>
   </body>
 </html>
